@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YGM</title>
+
+  <style>
+    :root{
+      --bg0:#071629;
+      --bg1:#061224;
+      --ink:#eaf3ff;
+      --muted:rgba(234,243,255,.72);
+      --card:rgba(10, 24, 45, .72);
+      --stroke:rgba(160, 210, 255, .14);
+      --shadow: 0 18px 60px rgba(0, 0, 0, .35);
+      --blue:#2b7cff;
+      --blue2:#66b3ff;
+      --radius: 24px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--ink);
+      background:
+        radial-gradient(900px 600px at 15% 20%, rgba(102,179,255,.20), transparent 60%),
+        radial-gradient(800px 520px at 85% 15%, rgba(43,124,255,.16), transparent 55%),
+        radial-gradient(900px 700px at 50% 110%, rgba(11,42,85,.70), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+
+    .wrap{ width:min(820px, 100%); }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding:14px 18px;
+      border-bottom: 1px solid var(--stroke);
+    }
+
+    .dots{ display:flex; gap:8px; align-items:center; }
+    .dot{ width:10px; height:10px; border-radius:999px; background: rgba(160,210,255,.18); }
+    .dot:nth-child(2){ background: rgba(43,124,255,.35); }
+    .dot:nth-child(3){ background: rgba(102,179,255,.45); }
+
+    .placeBlock{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:6px;
+    }
+
+    .places{
+      font-size:12px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color: var(--muted);
+      display:flex;
+      align-items:center;
+      gap:10px;
+      white-space:nowrap;
+    }
+
+    .pill{
+      padding:6px 10px;
+      border:1px solid var(--stroke);
+      border-radius:999px;
+      background: rgba(255,255,255,.10);
+    }
+
+    .metrics{
+      font-size: 11px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color: rgba(234,243,255,.62);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .metrics .sep{ opacity:.55; }
+
+    .panel{
+      padding: 34px 22px 18px;
+      min-height: 560px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap: 18px;
+      position:relative;
+    }
+
+    .glow{
+      position:absolute;
+      width:480px; height:480px;
+      left:50%; top:44%;
+      transform: translate(-50%, -50%);
+      background:
+        radial-gradient(circle at 40% 35%, rgba(102,179,255,.22), transparent 55%),
+        radial-gradient(circle at 60% 65%, rgba(43,124,255,.16), transparent 55%);
+      filter: blur(18px);
+      opacity:.55;
+      pointer-events:none;
+      z-index:0;
+    }
+
+    .contentArea{
+      width:min(580px, 100%);
+      position:relative;
+      z-index:2;
+      text-align:center;
+    }
+
+    /* Fade between screens */
+    .screen{
+      display:none;
+      opacity:0;
+      transform: translateY(6px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    .screen.active{ display:block; }
+    .screen.fade-in{
+      opacity:1;
+      transform: translateY(0);
+    }
+
+    .title{
+      font-size: clamp(34px, 5vw, 52px);
+      font-weight:650;
+      letter-spacing:-0.02em;
+      margin:0 0 12px;
+    }
+
+    .subtitle{
+      margin:0 auto 22px;
+      color:var(--muted);
+      font-size:15px;
+      line-height:1.7;
+      max-width:50ch;
+    }
+
+    .divider{
+      width:84px;
+      height:2px;
+      margin: 18px auto 24px;
+      background: linear-gradient(90deg, transparent, rgba(43,124,255,.55), transparent);
+      border-radius:999px;
+    }
+
+    .btnrow{
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+
+    button{
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+      letter-spacing:.02em;
+      padding:12px 18px;
+      border-radius:999px;
+      transition: transform .08s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
+      font-size:14px;
+    }
+    button:active{ transform: translateY(1px); }
+
+    .primary{
+      color:white;
+      background: linear-gradient(180deg, var(--blue2), var(--blue));
+      box-shadow: 0 12px 30px rgba(43,124,255,.22);
+    }
+    .primary:hover{ box-shadow: 0 16px 36px rgba(43,124,255,.26); }
+
+    .ghost{
+      background: rgba(255,255,255,.10);
+      border: 1px solid var(--stroke);
+      color: var(--ink);
+    }
+
+    .note{
+      margin-top:16px;
+      color: var(--muted);
+      font-size:12.5px;
+    }
+
+    .heartline{
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      align-items:center;
+      margin-bottom:10px;
+      color: rgba(102,179,255,.85);
+      font-size:12px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+    }
+    .heartline span{
+      display:inline-block;
+      width:48px;
+      height:1px;
+      background: rgba(102,179,255,.22);
+    }
+
+    .bigq{
+      font-size: clamp(22px, 3.2vw, 30px);
+      font-weight:650;
+      margin:4px 0 10px;
+      letter-spacing:-0.01em;
+    }
+
+    .tiny{
+      color: var(--muted);
+      font-size:14px;
+      line-height:1.7;
+      margin:0 auto 14px;
+      max-width:56ch;
+      white-space: pre-line;
+    }
+
+    .footer{
+      padding:14px 18px;
+      border-top:1px solid var(--stroke);
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      color: var(--muted);
+      font-size:12px;
+    }
+
+    /* Envelope selection */
+    .envelopeShelf{
+      width: min(760px, 100%);
+      margin: 10px auto 0;
+      display:none;
+      opacity:0;
+      transform: translateY(10px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    .envelopeShelf.show{ display:block; }
+    .envelopeShelf.fade-in{
+      opacity:1;
+      transform: translateY(0);
+    }
+
+    .shelfTitle{
+      text-align:center;
+      font-size:12px;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color: rgba(234,243,255,.65);
+      margin: 10px 0 12px;
+    }
+
+    .envGrid{
+      display:grid;
+      grid-template-columns: repeat(5, minmax(0,1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px){
+      .envGrid{ grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+
+    .envBtn{
+      border: 1px solid rgba(160,210,255,.14);
+      background: rgba(255,255,255,.06);
+      border-radius: 18px;
+      padding: 14px 10px;
+      cursor:pointer;
+      transition: transform .12s ease, box-shadow .2s ease, background .2s ease;
+      user-select:none;
+      min-height: 86px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap: 8px;
+    }
+    .envBtn:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 18px 50px rgba(0,0,0,.25);
+      background: rgba(255,255,255,.08);
+    }
+    .envIcon{
+      width: 38px;
+      height: 28px;
+      border-radius: 10px;
+      border: 1px solid rgba(102,179,255,.28);
+      background: linear-gradient(180deg, rgba(102,179,255,.18), rgba(255,255,255,.04));
+      position:relative;
+      overflow:hidden;
+    }
+    .envIcon:before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      clip-path: polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%);
+      opacity:.9;
+    }
+    .envLabel{
+      font-size: 11px;
+      letter-spacing:.10em;
+      text-transform:uppercase;
+      color: rgba(234,243,255,.72);
+    }
+
+    /* Modals (fade) */
+    .modal{
+      position: fixed;
+      inset: 0;
+      background: rgba(5,16,28,.58);
+      display: none;
+      place-items: center;
+      padding: 22px;
+      z-index: 50;
+      opacity:0;
+      transition: opacity .22s ease;
+    }
+    .modal.show{ display:grid; }
+    .modal.visible{ opacity:1; }
+
+    .modalCard{
+      width: min(980px, 100%);
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(12,35,55,.14);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .35);
+      border-radius: 22px;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      transform: translateY(8px);
+      transition: transform .22s ease;
+    }
+    .modal.visible .modalCard{ transform: translateY(0); }
+
+    .modalTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(12,35,55,.10);
+    }
+    .modalTop .label{
+      font-size:12px;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      color: rgba(11,27,43,.62);
+    }
+    .iconBtn{
+      border: 1px solid rgba(12,35,55,.14);
+      background: rgba(255,255,255,.7);
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor:pointer;
+      font-size:13px;
+      color: #0b1b2b;
+    }
+
+    .modalBody{
+      padding: 18px;
+      display:grid;
+      gap: 14px;
+      place-items:center;
+    }
+
+    /* ✅ FIXED SIDE-BY-SIDE LAYOUT */
+    .letterLayout{
+      width: min(940px, 100%);
+      display:grid;
+      grid-template-columns: 1fr 320px; /* letter left, polaroids fixed column right */
+      gap: 18px;
+      align-items:start;
+    }
+
+    /* Only stack on small screens */
+    @media (max-width: 820px){
+  .letterLayout{ grid-template-columns: 1fr; }
+
+  /* ✅ iPhone: show polaroids first, letter second */
+  .polaroidCol{ order: 1; }
+  .letterCol{ order: 2; }
+}
+
+
+    /* ✅ letter smaller */
+    .letterPaper{
+      width: min(460px, 100%);
+      border-radius: 16px;
+      overflow:hidden;
+      border: 1px solid rgba(12,35,55,.12);
+      background: #fff;
+      box-shadow: 0 18px 55px rgba(0,0,0,.12);
+    }
+    .letterImg{
+      width:100%;
+      height:auto;
+      max-height: 520px;         /* ✅ keeps letter from being huge */
+      object-fit: contain;
+      display:block;
+      background:#fff;
+    }
+
+    /* ✅ polaroids stay in the right column */
+    .polaroidCol{
+      width: 320px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+      align-items:center;
+    }
+    @media (max-width: 820px){
+      .polaroidCol{ width: 100%; }
+    }
+
+    /* stack polaroids vertically so they don’t push under letter */
+    .polaroidRow{
+      width: 100%;
+      display:flex;
+      flex-direction:column;
+      gap: 14px;
+      align-items:center;
+    }
+
+    .polaroid{
+      width: 260px;
+      background: #f7f7f7;
+      border-radius: 16px;
+      padding: 14px 14px 12px;
+      box-shadow: 0 18px 55px rgba(0,0,0,.16);
+      border: 1px solid rgba(0,0,0,.06);
+      transform: rotate(var(--tilt, -1.2deg));
+    }
+
+    .polaroidFrame{
+      position:relative;
+      width:100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow:hidden;
+      background: #eaeaea;
+      border: 1px solid rgba(0,0,0,.08);
+      perspective: 1000px;
+    }
+
+    .develop{
+      position:absolute;
+      inset:0;
+      background: linear-gradient(180deg, rgba(0,0,0,.85), rgba(0,0,0,.35));
+      transform: translateY(0);
+      transition: transform 3.8s ease;
+      pointer-events:none;
+      mix-blend-mode: multiply;
+    }
+    .polaroid.developed .develop{ transform: translateY(110%); }
+
+    .flipCard{
+      position:absolute;
+      inset:0;
+      transform-style: preserve-3d;
+      transition: transform .85s ease;
+    }
+    .polaroid.flipped .flipCard{ transform: rotateY(180deg); }
+
+    .flipFace{
+      position:absolute;
+      inset:0;
+      backface-visibility: hidden;
+      display:grid;
+      place-items:center;
+    }
+
+    .flipFront img{
+      width:100%;
+      height:100%;
+      object-fit: cover;
+      display:block;
+    }
+
+    .flipBack{
+      transform: rotateY(180deg);
+      background: #fff;
+      padding: 12px;
+      font-family: "Brush Script MT", "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive;
+      color: rgba(15,25,40,.92);
+      font-size: 17px;
+      line-height: 1.25;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+    }
+
+    .polaroidBottom{
+      margin-top: 10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+
+    .miniBtn{
+      border: 1px solid rgba(0,0,0,.10);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor:pointer;
+    }
+    .miniBtn:active{ transform: translateY(1px); }
+
+    .heart{
+      font-size: 14px;
+      opacity:.9;
+      color: rgba(43,124,255,.85);
+      user-select:none;
+    }
+
+    .caret:after{
+      content:"";
+      display:inline-block;
+      width: 8px;
+      height: 1.05em;
+      margin-left: 2px;
+      background: rgba(15,25,40,.55);
+      transform: translateY(2px);
+      animation: blink .8s steps(1) infinite;
+    }
+    @keyframes blink{ 50%{ opacity:0; } }
+
+    .modalActions{
+      display:flex;
+      justify-content:center;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:6px;
+    }
+
+    .modalNote{
+      text-align:center;
+      color: rgba(11,27,43,.62);
+      font-size: 12.5px;
+      line-height: 1.6;
+      max-width: 68ch;
+    }
+
+    .planTitle{ margin-top:0; color:#0b1b2b; }
+    .planText{ text-align:left; color:rgba(11,27,43,.78); }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ transition:none !important; animation:none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="topbar">
+        <div class="dots" aria-hidden="true">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+
+        <div class="placeBlock">
+          <div class="places">
+            <div class="pill">Omaezaki</div>
+            <div style="opacity:.6">↔</div>
+            <div class="pill">Millbrae</div>
+          </div>
+          <div class="metrics" id="metrics"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="glow" aria-hidden="true"></div>
+
+        <div class="contentArea">
+          <section class="screen active" id="screen-welcome">
+            <div class="heartline"><span></span>For you<span></span></div>
+            <h1 class="title">Hello, <span id="nameSlot">you</span>.</h1>
+            <div class="divider"></div>
+            <p class="subtitle">A very simple gift. Please read it slowly.</p>
+            <div class="btnrow">
+              <button class="primary" id="startBtn">NEXT</button>
+            </div>
+            <div class="note">Tap "Next" when you're ready.</div>
+          </section>
+
+          <section class="screen" id="screen-message">
+            <div class="heartline"><span></span>a little note<span></span></div>
+            <h2 class="bigq">I've been thinking about us.</h2>
+            <p class="tiny" id="messageText"></p>
+            <div class="btnrow">
+              <button class="ghost" id="backBtn">Back</button>
+              <button class="primary" id="nextBtn">Next</button>
+            </div>
+            <div class="note">Pick an envelope below before you click Next hehe.</div>
+          </section>
+
+          <section class="screen" id="screen-question">
+            <div class="heartline"><span></span>One question<span></span></div>
+            <h2 class="bigq">Have a Date Night with me?</h2>
+            <p class="tiny">No pressure hehe. Kahit hindi tonight, if you are free and makapag isip ng place to buy food.</p>
+            <div class="btnrow">
+              <button class="primary" id="yesBtn">Yes</button>
+              <button class="ghost" id="noBtn">No</button>
+            </div>
+            <div class="note" id="tinyHint" style="display:none;">
+              Aww... it’s okay. I’m still grateful for you.
+            </div>
+          </section>
+
+          <section class="screen" id="screen-yes">
+            <div class="heartline"><span></span>♡<span></span></div>
+            <h2 class="bigq">YEHEEEYY!!</h2>
+            <p class="tiny" id="yesText"></p>
+            <div class="btnrow">
+              <button class="primary" id="planBtn">See the plan</button>
+              <button class="ghost" id="restartBtn">Go Back</button>
+            </div>
+            <div class="note">You can still open the envelopes anytime 💙</div>
+          </section>
+        </div>
+
+        <div class="envelopeShelf" id="envelopeShelf">
+          <div class="shelfTitle">Choose an envelope</div>
+          <div class="envGrid" id="envGrid"></div>
+          <div class="note" style="text-align:center;margin:10px 0 0;">
+            Tip: after opening one, you can press “Next envelope”.
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>TJAY</div>
+        <div id="dateStamp"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LETTER MODAL -->
+  <div class="modal" id="letterModal" aria-hidden="true">
+    <div class="modalCard" role="dialog" aria-modal="true" aria-label="Letter">
+      <div class="modalTop">
+        <div class="label" id="letterLabel">envelope</div>
+        <button class="iconBtn" id="closeLetterBtn">Close</button>
+      </div>
+
+      <div class="modalBody">
+        <div class="letterLayout">
+          <div class="letterCol">
+            <div class="letterPaper">
+              <img class="letterImg" id="letterImg" src="images/letter1.jpg" alt="Letter"/>
+            </div>
+          </div>
+
+          <div class="polaroidCol">
+            <div class="polaroidRow" id="polaroidRow"></div>
+          </div>
+        </div>
+
+        <div class="modalActions">
+          <button class="ghost" id="returnBtn">Return to Envelopes</button>
+          <button class="primary" id="nextEnvelopeBtn">Next envelope</button>
+        </div>
+
+        <div class="modalNote">
+          <b>You are worth it.</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAN MODAL -->
+  <div class="modal" id="planModal" aria-hidden="true">
+    <div class="modalCard" role="dialog" aria-modal="true" aria-label="Plan">
+      <div class="modalTop">
+        <div class="label">My plan</div>
+        <button class="iconBtn" id="closePlanBtn">Close</button>
+      </div>
+
+      <div class="modalBody" style="padding:22px;">
+        <h2 class="bigq planTitle">Valentine’s Day plan 💙</h2>
+        <p class="tiny planText" id="planText"></p>
+
+        <div class="modalActions">
+          <button class="primary" id="copyPlanBtn">Copy</button>
+          <button class="ghost" id="closePlanBtn2">Done</button>
+        </div>
+
+        <div class="modalNote">
+          Screenshot this. 💙
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Customize
+  const HER_NAME = "Yzabelle";
+
+  const NOTE = `I know we are still figuring things out, but I wanted to do something sweet and simple even from far away.
+You matter to me a lot. I love you.`;
+
+  const YES_LINE = `You just made my day. 💙`;
+
+  const PLAN = `1) Call.
+2) Dinner date together: you pick a place in SF, I’ll pick something in Japan.
+3) We eat “together” and we share one thing we’re grateful for.
+4) Deed <3 hahahhaa
+5) End the night with one promise: we keep trying..`;
+
+  // Distance + time diff
+  const DIST_MILES = 5260;
+  const TZ_JAPAN = "Asia/Tokyo";
+  const TZ_SF = "America/Los_Angeles";
+
+  // Envelope mapping
+  const ENVELOPES = [
+    { id: 1, letter: "images/letter1.jpg", polaroids: [
+      { img: "images/polaroid1.jpg", msg: "You look unreal. I mean it." }
+    ]},
+    { id: 2, letter: "images/letter2.jpg", polaroids: [
+      { img: "images/polaroid4.jpg", msg: "I love how you carry yourself." }
+    ]},
+    { id: 3, letter: "images/letter3.jpg", polaroids: [
+      { img: "images/polaroid3.jpg",  msg: "Your smile makes my day softer." },
+      { img: "images/polaroid3a.jpg", msg: "I’m lucky I get to hear you everyday." }
+    ]},
+    { id: 4, letter: "images/letter4.jpg", polaroids: [
+      { img: "images/polaroid5.jpg", msg: "You’re my favorite kind of beautiful." }
+    ]},
+    { id: 5, letter: "images/letter5.jpg", polaroids: [
+      { img: "images/polaroid2.jpg", msg: "I still choose you, everyday." }
+    ]},
+  ];
+
+  // timezone helper
+  function tzOffsetMinutes(timeZone, date = new Date()){
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    });
+    const parts = dtf.formatToParts(date);
+    const map = {};
+    for (const p of parts) map[p.type] = p.value;
+    const asUTC = Date.UTC(
+      Number(map.year),
+      Number(map.month) - 1,
+      Number(map.day),
+      Number(map.hour),
+      Number(map.minute),
+      Number(map.second)
+    );
+    return Math.round((asUTC - date.getTime()) / 60000);
+  }
+
+  function updateMetrics(){
+    const m = document.getElementById("metrics");
+    const now = new Date();
+    const tokyo = tzOffsetMinutes(TZ_JAPAN, now);
+    const sf = tzOffsetMinutes(TZ_SF, now);
+    const diffHours = (tokyo - sf) / 60;
+    const sign = diffHours >= 0 ? "+" : "−";
+    const abs = Math.abs(diffHours);
+    m.innerHTML = `~${DIST_MILES.toLocaleString()} miles <span class="sep">•</span> ${sign}${abs}h`;
+  }
+  updateMetrics();
+  setInterval(updateMetrics, 60_000);
+
+  // Screen logic
+  const screens = {
+    welcome: document.getElementById("screen-welcome"),
+    message: document.getElementById("screen-message"),
+    question: document.getElementById("screen-question"),
+    yes: document.getElementById("screen-yes"),
+  };
+  let currentScreen = "welcome";
+
+  function show(which){
+    Object.values(screens).forEach(el => el.classList.remove("active","fade-in"));
+    const target = screens[which];
+    target.classList.add("active");
+    requestAnimationFrame(() => target.classList.add("fade-in"));
+    currentScreen = which;
+
+    const shelf = document.getElementById("envelopeShelf");
+    if (which === "message" || which === "yes"){
+      shelf.classList.add("show");
+      requestAnimationFrame(() => shelf.classList.add("fade-in"));
+    } else {
+      shelf.classList.remove("fade-in");
+      setTimeout(() => shelf.classList.remove("show"), 180);
+    }
+  }
+  requestAnimationFrame(() => screens.welcome.classList.add("fade-in"));
+
+  // Fill content
+  const nameSlot = document.getElementById("nameSlot");
+  if (HER_NAME && HER_NAME.trim().length) nameSlot.textContent = HER_NAME.trim();
+  document.getElementById("messageText").textContent = NOTE;
+  document.getElementById("yesText").textContent = YES_LINE;
+
+  const d = new Date();
+  document.getElementById("dateStamp").textContent =
+    d.toLocaleDateString(undefined, {month:"long", day:"numeric", year:"numeric"});
+
+  // Buttons
+  document.getElementById("startBtn").addEventListener("click", () => show("message"));
+  document.getElementById("backBtn").addEventListener("click", () => show("welcome"));
+  document.getElementById("nextBtn").addEventListener("click", () => show("question"));
+  document.getElementById("yesBtn").addEventListener("click", () => show("yes"));
+
+  const noBtn = document.getElementById("noBtn");
+  const hint = document.getElementById("tinyHint");
+  noBtn.addEventListener("click", () => {
+    hint.style.display = "block";
+    noBtn.textContent = "Thank you for reading";
+    noBtn.disabled = true;
+    noBtn.style.opacity = "0.7";
+  });
+
+  document.getElementById("restartBtn").addEventListener("click", () => show("welcome"));
+
+  // Render envelope grid
+  const envGrid = document.getElementById("envGrid");
+  envGrid.innerHTML = ENVELOPES.map(e => `
+    <button class="envBtn" data-env="${e.id}" aria-label="Open envelope ${e.id}">
+      <div class="envIcon"></div>
+      <div class="envLabel">Envelope ${e.id}</div>
+    </button>
+  `).join("");
+
+  // Modal helpers
+  const letterModal = document.getElementById("letterModal");
+  const letterImg = document.getElementById("letterImg");
+  const letterLabel = document.getElementById("letterLabel");
+  const polaroidRow = document.getElementById("polaroidRow");
+  let currentEnvelopeIndex = 0;
+
+  function openModalFade(modalEl){
+    modalEl.classList.add("show");
+    requestAnimationFrame(() => modalEl.classList.add("visible"));
+    modalEl.setAttribute("aria-hidden","false");
+  }
+  function closeModalFade(modalEl){
+    modalEl.classList.remove("visible");
+    modalEl.setAttribute("aria-hidden","true");
+    setTimeout(() => modalEl.classList.remove("show"), 180);
+  }
+
+  function typeText(el, text, speedMs = 28){
+    el.textContent = "";
+    el.classList.add("caret");
+    let i = 0;
+    if (el._typingTimer) clearInterval(el._typingTimer);
+    el._typingTimer = setInterval(() => {
+      el.textContent += text[i] ?? "";
+      i++;
+      if (i >= text.length){
+        clearInterval(el._typingTimer);
+        el._typingTimer = null;
+        setTimeout(() => el.classList.remove("caret"), 400);
+      }
+    }, speedMs);
+  }
+
+  function buildPolaroids(polaroids){
+    polaroidRow.innerHTML = "";
+    polaroids.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "polaroid";
+      card.style.setProperty("--tilt", idx % 2 ? "1.4deg" : "-1.2deg");
+      card.innerHTML = `
+        <div class="polaroidFrame">
+          <div class="develop"></div>
+          <div class="flipCard">
+            <div class="flipFace flipFront">
+              <img src="${p.img}" alt="Polaroid photo"/>
+            </div>
+            <div class="flipFace flipBack" data-msg="${encodeURIComponent(p.msg)}">
+              <div class="backText"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="polaroidBottom">
+          <div class="heart">💙</div>
+          <button class="miniBtn flipBtn" type="button">Flip</button>
+        </div>
+      `;
+
+      setTimeout(() => card.classList.add("developed"), 120);
+
+      const flipBtn = card.querySelector(".flipBtn");
+      const back = card.querySelector(".flipBack");
+      const backText = card.querySelector(".backText");
+      const msg = decodeURIComponent(back.dataset.msg);
+
+      flipBtn.addEventListener("click", () => {
+        const isFlipped = card.classList.toggle("flipped");
+        flipBtn.textContent = isFlipped ? "Flip back" : "Flip";
+        if (isFlipped){
+          typeText(backText, msg, 30);
+        } else {
+          backText.classList.remove("caret");
+          if (backText._typingTimer) clearInterval(backText._typingTimer);
+          backText._typingTimer = null;
+        }
+      });
+
+      polaroidRow.appendChild(card);
+    });
+  }
+
+  function openEnvelopeByIndex(idx){
+    currentEnvelopeIndex = (idx + ENVELOPES.length) % ENVELOPES.length;
+    const env = ENVELOPES[currentEnvelopeIndex];
+
+    letterLabel.textContent = `Envelope ${env.id}`;
+    letterImg.src = env.letter;
+    buildPolaroids(env.polaroids);
+
+    openModalFade(letterModal);
+  }
+
+  envGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest(".envBtn");
+    if (!btn) return;
+    const id = Number(btn.dataset.env);
+    const idx = ENVELOPES.findIndex(x => x.id === id);
+    openEnvelopeByIndex(idx);
+  });
+
+  document.getElementById("nextEnvelopeBtn").addEventListener("click", () => {
+    openEnvelopeByIndex(currentEnvelopeIndex + 1);
+  });
+
+  document.getElementById("returnBtn").addEventListener("click", () => {
+    closeModalFade(letterModal);
+    if (currentScreen !== "message" && currentScreen !== "yes") show("message");
+  });
+
+  document.getElementById("closeLetterBtn").addEventListener("click", () => closeModalFade(letterModal));
+  letterModal.addEventListener("click", (e) => { if (e.target === letterModal) closeModalFade(letterModal); });
+
+  // Plan modal
+  const planModal = document.getElementById("planModal");
+  document.getElementById("planText").textContent = PLAN;
+
+  document.getElementById("planBtn").addEventListener("click", () => openModalFade(planModal));
+  document.getElementById("closePlanBtn").addEventListener("click", () => closeModalFade(planModal));
+  document.getElementById("closePlanBtn2").addEventListener("click", () => closeModalFade(planModal));
+  planModal.addEventListener("click", (e) => { if (e.target === planModal) closeModalFade(planModal); });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape"){
+      if (letterModal.classList.contains("show")) closeModalFade(letterModal);
+      if (planModal.classList.contains("show")) closeModalFade(planModal);
+    }
+  });
+
+  document.getElementById("copyPlanBtn").addEventListener("click", async () => {
+    try{
+      await navigator.clipboard.writeText(PLAN);
+      const btn = document.getElementById("copyPlanBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 1200);
+    }catch{
+      alert("Copy didn’t work here — screenshot it 💙");
+    }
+  });
+</script>
+</body>
+</html>
